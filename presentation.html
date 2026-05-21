@@ -1,0 +1,1411 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Running AI Agents That Control Computers — AWS UG Singapore</title>
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/reveal.js/5.1.0/reset.min.css" />
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/reveal.js/5.1.0/reveal.min.css" />
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/reveal.js/5.1.0/theme/black.min.css" />
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800;900&family=JetBrains+Mono:wght@400;500;700&display=swap" rel="stylesheet" />
+<style>
+  :root {
+    --aws-orange: #FF9900;
+    --aws-dark: #0A0F1E;
+    --aws-blue: #1A6FD4;
+    --aws-teal: #00C7B1;
+    --aws-purple: #9B51E0;
+    --aws-red: #E94F4F;
+    --aws-green: #2ECC71;
+    --card-bg: rgba(255,255,255,0.05);
+    --card-border: rgba(255,255,255,0.08);
+    --text-dim: rgba(255,255,255,0.6);
+  }
+
+  .reveal { font-family: 'Inter', sans-serif; }
+  .reveal .slides { text-align: left; }
+  .reveal h1, .reveal h2, .reveal h3, .reveal h4 {
+    font-family: 'Inter', sans-serif;
+    text-transform: none;
+    letter-spacing: -0.02em;
+  }
+  .reveal pre code { font-family: 'JetBrains Mono', monospace; font-size: 0.75em; }
+
+  /* ── Slide backgrounds ── */
+  .slide-title { background: radial-gradient(ellipse at 20% 50%, #0d1b3e 0%, #0A0F1E 60%), url('') !important; }
+  .slide-dark  { background: #0A0F1E !important; }
+  .slide-warn  { background: radial-gradient(ellipse at 50% 0%, #2a0a0a 0%, #0A0F1E 70%) !important; }
+  .slide-aws   { background: radial-gradient(ellipse at 80% 80%, #1a2a10 0%, #0A0F1E 70%) !important; }
+
+  /* ── Utility ── */
+  .orange  { color: var(--aws-orange); }
+  .teal    { color: var(--aws-teal); }
+  .purple  { color: var(--aws-purple); }
+  .red     { color: var(--aws-red); }
+  .green   { color: var(--aws-green); }
+  .blue    { color: var(--aws-blue); }
+  .dim     { color: var(--text-dim); }
+  .mono    { font-family: 'JetBrains Mono', monospace; }
+  .bold    { font-weight: 700; }
+  .small   { font-size: 0.75em; }
+  .center  { text-align: center; }
+  .right   { text-align: right; }
+
+  /* ── Cards ── */
+  .card {
+    background: var(--card-bg);
+    border: 1px solid var(--card-border);
+    border-radius: 12px;
+    padding: 12px 16px;
+  }
+  .card-orange { border-left: 3px solid var(--aws-orange); }
+  .card-teal   { border-left: 3px solid var(--aws-teal); }
+  .card-red    { border-left: 3px solid var(--aws-red); }
+  .card-purple { border-left: 3px solid var(--aws-purple); }
+  .card-green  { border-left: 3px solid var(--aws-green); }
+  .card-blue   { border-left: 3px solid var(--aws-blue); }
+
+  /* ── Grids ── */
+  .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+  .grid-3 { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 14px; }
+  .grid-4 { display: grid; grid-template-columns: 1fr 1fr 1fr 1fr; gap: 12px; }
+
+  /* ── Tags / pills ── */
+  .tag {
+    display: inline-block;
+    padding: 3px 10px;
+    border-radius: 20px;
+    font-size: 0.6em;
+    font-weight: 600;
+    letter-spacing: 0.05em;
+    text-transform: uppercase;
+    margin: 2px;
+  }
+  .tag-orange { background: rgba(255,153,0,0.15); color: var(--aws-orange); border: 1px solid rgba(255,153,0,0.3); }
+  .tag-red    { background: rgba(233,79,79,0.15);  color: var(--aws-red);    border: 1px solid rgba(233,79,79,0.3); }
+  .tag-teal   { background: rgba(0,199,177,0.15);  color: var(--aws-teal);   border: 1px solid rgba(0,199,177,0.3); }
+  .tag-purple { background: rgba(155,81,224,0.15); color: var(--aws-purple); border: 1px solid rgba(155,81,224,0.3); }
+  .tag-green  { background: rgba(46,204,113,0.15); color: var(--aws-green);  border: 1px solid rgba(46,204,113,0.3); }
+  .tag-blue   { background: rgba(26,111,212,0.15); color: var(--aws-blue);   border: 1px solid rgba(26,111,212,0.3); }
+
+  /* ── Warning box ── */
+  .warn-box {
+    background: rgba(233,79,79,0.1);
+    border: 2px solid var(--aws-red);
+    border-radius: 12px;
+    padding: 12px 18px;
+  }
+  .highlight-box {
+    background: rgba(255,153,0,0.08);
+    border: 2px solid var(--aws-orange);
+    border-radius: 12px;
+    padding: 12px 18px;
+  }
+
+  /* ── Architecture diagram ── */
+  .arch-layer {
+    background: rgba(255,255,255,0.03);
+    border: 1px solid rgba(255,255,255,0.1);
+    border-radius: 10px;
+    padding: 10px 14px;
+    margin: 6px 0;
+  }
+  .arch-service {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    background: rgba(255,255,255,0.07);
+    border: 1px solid rgba(255,255,255,0.12);
+    border-radius: 8px;
+    padding: 5px 10px;
+    font-size: 0.62em;
+    font-weight: 600;
+    margin: 3px;
+    white-space: nowrap;
+  }
+  .arch-service .icon { font-size: 1.2em; }
+
+  /* ── Flow arrows ── */
+  .flow {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    flex-wrap: wrap;
+  }
+  .flow-box {
+    background: rgba(255,255,255,0.06);
+    border: 1px solid rgba(255,255,255,0.15);
+    border-radius: 8px;
+    padding: 8px 14px;
+    font-size: 0.65em;
+    font-weight: 600;
+  }
+  .arrow { color: var(--aws-orange); font-size: 1.2em; }
+
+  /* ── Table ── */
+  .reveal table { width: 100%; border-collapse: collapse; font-size: 0.62em; }
+  .reveal table th {
+    background: rgba(255,153,0,0.15);
+    color: var(--aws-orange);
+    padding: 6px 10px;
+    font-weight: 700;
+    text-align: left;
+    border-bottom: 1px solid rgba(255,153,0,0.3);
+  }
+  .reveal table td {
+    padding: 6px 10px;
+    border-bottom: 1px solid rgba(255,255,255,0.06);
+    vertical-align: top;
+  }
+  .reveal table tr:hover td { background: rgba(255,255,255,0.03); }
+
+  /* ── Title slide specifics ── */
+  .title-event {
+    font-size: 0.52em;
+    font-weight: 500;
+    color: var(--aws-orange);
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+    margin-bottom: 20px;
+  }
+  .title-main {
+    font-size: 1.55em;
+    font-weight: 800;
+    line-height: 1.12;
+    margin-bottom: 28px;
+  }
+  .presenter-block {
+    display: flex;
+    align-items: center;
+    gap: 16px;
+  }
+  .presenter-avatar {
+    width: 48px; height: 48px;
+    border-radius: 50%;
+    background: linear-gradient(135deg, var(--aws-orange), var(--aws-purple));
+    display: flex; align-items: center; justify-content: center;
+    font-size: 1.2em;
+    font-weight: 800;
+    flex-shrink: 0;
+  }
+  .presenter-name  { font-size: 0.85em; font-weight: 700; }
+  .presenter-title { font-size: 0.62em; color: var(--text-dim); margin-top: 2px; }
+
+  /* ── Section divider ── */
+  .section-number {
+    font-size: 4em;
+    font-weight: 900;
+    opacity: 0.08;
+    line-height: 1;
+    margin-bottom: -20px;
+  }
+  .section-title {
+    font-size: 1.8em;
+    font-weight: 800;
+    line-height: 1.2;
+  }
+  .section-sub {
+    font-size: 0.75em;
+    color: var(--text-dim);
+    margin-top: 12px;
+  }
+
+  /* ── Metric callout ── */
+  .metric {
+    text-align: center;
+    padding: 20px;
+  }
+  .metric-value {
+    font-size: 2.4em;
+    font-weight: 900;
+    line-height: 1;
+  }
+  .metric-label {
+    font-size: 0.65em;
+    color: var(--text-dim);
+    margin-top: 6px;
+  }
+
+  /* ── Container layers ── */
+  .container-layer {
+    border-radius: 12px;
+    padding: 8px 12px;
+    margin: 5px 0;
+    position: relative;
+  }
+  .layer-ec2    { background: rgba(255,153,0,0.06);  border: 1.5px dashed rgba(255,153,0,0.4); }
+  .layer-docker { background: rgba(26,111,212,0.06); border: 1.5px dashed rgba(26,111,212,0.4); }
+  .layer-podman { background: rgba(155,81,224,0.06); border: 1.5px dashed rgba(155,81,224,0.4); }
+  .layer-agent  { background: rgba(0,199,177,0.06);  border: 1.5px solid  rgba(0,199,177,0.4); }
+  .layer-label  { font-size: 0.6em; font-weight: 700; letter-spacing: 0.1em; text-transform: uppercase; margin-bottom: 8px; }
+
+  /* ── Redis DB pills ── */
+  .redis-db {
+    background: rgba(255,153,0,0.1);
+    border: 1px solid rgba(255,153,0,0.25);
+    border-radius: 8px;
+    padding: 10px 14px;
+    font-size: 0.65em;
+  }
+  .redis-db .db-num {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 1.2em;
+    font-weight: 700;
+    color: var(--aws-orange);
+  }
+
+  /* ── Pool state machine ── */
+  .state-pill {
+    display: inline-block;
+    border-radius: 20px;
+    padding: 4px 14px;
+    font-size: 0.6em;
+    font-weight: 700;
+    font-family: 'JetBrains Mono', monospace;
+  }
+  .state-available { background: rgba(46,204,113,0.2);  color: var(--aws-green);  border: 1px solid rgba(46,204,113,0.4); }
+  .state-acquired  { background: rgba(255,153,0,0.2);   color: var(--aws-orange); border: 1px solid rgba(255,153,0,0.4); }
+  .state-executing { background: rgba(26,111,212,0.2);  color: #5BA3FF;           border: 1px solid rgba(26,111,212,0.4); }
+  .state-cleaning  { background: rgba(155,81,224,0.2);  color: var(--aws-purple); border: 1px solid rgba(155,81,224,0.4); }
+  .state-dirty     { background: rgba(233,79,79,0.2);   color: var(--aws-red);    border: 1px solid rgba(233,79,79,0.4); }
+
+  /* ── Slide label ── */
+  .slide-label {
+    position: absolute;
+    top: 0; right: 0;
+    font-size: 0.5em;
+    color: rgba(255,255,255,0.2);
+    font-weight: 500;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+  }
+
+  /* ── vs comparison ── */
+  .vs-col {
+    border-radius: 12px;
+    padding: 16px 18px;
+  }
+  .vs-win  { background: rgba(46,204,113,0.07); border: 1.5px solid rgba(46,204,113,0.3); }
+  .vs-lose { background: rgba(233,79,79,0.06);  border: 1.5px solid rgba(233,79,79,0.2); }
+  .vs-title { font-size: 0.7em; font-weight: 800; margin-bottom: 10px; }
+
+  /* ── Check / cross ── */
+  .check { color: var(--aws-green); }
+  .cross { color: var(--aws-red); }
+  .warn  { color: var(--aws-orange); }
+
+  ul { list-style: none; padding: 0; margin: 0; }
+  ul li { padding: 3px 0; font-size: 0.72em; line-height: 1.45; }
+  ul li::before { content: "›"; margin-right: 8px; color: var(--aws-orange); font-weight: 700; }
+
+  /* ── Progress bar ── */
+  .reveal .progress { background: rgba(255,255,255,0.1); }
+  .reveal .progress span { background: var(--aws-orange); }
+
+  /* Slide number */
+  .reveal .slide-number { background: transparent; color: rgba(255,255,255,0.3); font-size: 0.75em; }
+
+  /* Fragment animations */
+  .reveal .fragment.fade-up { transform: translateY(20px); }
+
+  /* ── Timeline ── */
+  .timeline-item {
+    display: flex;
+    gap: 16px;
+    align-items: flex-start;
+    margin: 10px 0;
+  }
+  .timeline-dot {
+    width: 10px; height: 10px;
+    border-radius: 50%;
+    margin-top: 6px;
+    flex-shrink: 0;
+  }
+  .timeline-line {
+    display: flex;
+    flex-direction: column;
+    gap: 0;
+    padding-left: 4px;
+    border-left: 2px solid rgba(255,255,255,0.1);
+    margin-left: 4px;
+  }
+
+  /* ── Callout number ── */
+  .big-num {
+    font-size: 3.5em;
+    font-weight: 900;
+    line-height: 1;
+    font-family: 'Inter', sans-serif;
+  }
+</style>
+</head>
+<body>
+<div class="reveal">
+<div class="slides">
+
+<!-- ═══════════════════════════════════════════════════════════
+     SLIDE 1 — TITLE
+══════════════════════════════════════════════════════════════ -->
+<section class="slide-title" data-background-color="#0A0F1E">
+  <div style="padding: 10px 0;">
+    <div class="title-event">☁️ AWS User Group Singapore · 2026</div>
+    <div class="title-main">
+      Running AI Agents<br/>
+      That <span class="orange">Control Computers</span>:<br/>
+      AWS Architecture for<br/>
+      <span class="teal">Sandboxed Autonomous Execution</span>
+    </div>
+    <div class="presenter-block" style="margin-top: 36px;">
+      <div class="presenter-avatar">SS</div>
+      <div>
+        <div class="presenter-name">Sahil Sharma</div>
+        <div class="presenter-title">Applied AI Enthusiast</div>
+      </div>
+      <div style="margin-left: auto; text-align: right;">
+        <div style="font-size: 0.55em; color: rgba(255,255,255,0.25);">14 AWS Services</div>
+        <div style="font-size: 0.55em; color: rgba(255,255,255,0.25);">25 min deep dive</div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ═══════════════════════════════════════════════════════════
+     SLIDE 2 — WHAT ARE COMPUTER-USE AGENTS
+══════════════════════════════════════════════════════════════ -->
+<section class="slide-dark" data-background-color="#0A0F1E">
+  <div style="position:relative;">
+    <div class="slide-label">Context</div>
+    <h2 style="font-size:1.1em; font-weight:800; margin-bottom:10px;">
+      What is a <span class="orange">Computer-Use Agent</span>?
+    </h2>
+    <div class="grid-2" style="gap:12px; align-items:start;">
+      <div>
+        <div class="card card-orange" style="margin-bottom:8px;">
+          <div style="font-size:0.65em; font-weight:700; color:var(--aws-orange); margin-bottom:6px;">The old way — LLM chatbot</div>
+          <div class="flow" style="font-size:0.63em;">
+            <div class="flow-box">User message</div>
+            <div class="arrow">→</div>
+            <div class="flow-box">LLM API</div>
+            <div class="arrow">→</div>
+            <div class="flow-box">Text back</div>
+          </div>
+        </div>
+        <div class="card card-teal">
+          <div style="font-size:0.65em; font-weight:700; color:var(--aws-teal); margin-bottom:6px;">The new way — computer-use agent</div>
+          <div class="flow" style="font-size:0.63em; flex-wrap:wrap;">
+            <div class="flow-box">User goal</div>
+            <div class="arrow">→</div>
+            <div class="flow-box">Agent <span class="teal">sees screen</span></div>
+            <div class="arrow">→</div>
+            <div class="flow-box">Agent <span class="orange">clicks / types</span></div>
+            <div class="arrow">→</div>
+            <div class="flow-box">Task done</div>
+          </div>
+        </div>
+      </div>
+      <div>
+        <div style="font-size:0.65em; color:var(--text-dim); margin-bottom:8px;">Real-world tasks an agent can complete autonomously:</div>
+        <ul>
+          <li>Fill in a procurement form on a legacy internal portal</li>
+          <li>Run regression tests across 5 browsers and screenshot failures</li>
+          <li>Extract invoice data from a vendor website, log into SAP, reconcile entries</li>
+          <li>Research competitors, summarise findings, drop into a slide deck</li>
+          <li>Deploy a service by following a runbook step-by-step on a terminal</li>
+        </ul>
+        <div class="highlight-box" style="margin-top:8px;">
+          <div style="font-size:0.63em; font-weight:700;">The agent needs a real computer environment:</div>
+          <div style="font-size:0.58em; color:var(--text-dim); margin-top:4px;">
+            Browser · Virtual display · Filesystem · Network · Terminal
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ═══════════════════════════════════════════════════════════
+     SLIDE 3 — ⚠️ SANDBOXING IS NON-NEGOTIABLE (HIGHLIGHTED)
+══════════════════════════════════════════════════════════════ -->
+<section class="slide-warn" data-background-color="#0A0F1E">
+  <div style="position:relative;">
+    <div class="slide-label">Security First</div>
+    <div style="text-align:center; margin-bottom:12px;">
+      <div style="font-size:1.6em;">⚠️</div>
+      <h2 style="font-size:1.3em; font-weight:900; color:var(--aws-red); margin:4px 0;">
+        Sandboxing is Non-Negotiable
+      </h2>
+      <div style="font-size:0.68em; color:var(--text-dim);">This is the foundational constraint everything else is built around.</div>
+    </div>
+    <div class="grid-2" style="gap:12px;">
+      <div>
+        <div class="warn-box" style="margin-bottom:12px;">
+          <div style="font-size:0.63em; font-weight:700; color:var(--aws-red); margin-bottom:6px;">🔴 What goes wrong without sandboxing</div>
+          <ul>
+            <li style="font-size:0.62em;">Agent navigates to a <span class="red">malicious site</span>, downloads and executes a payload</li>
+            <li style="font-size:0.62em;">Agent's browser has <span class="red">access to your internal network</span> — data exfiltration</li>
+            <li style="font-size:0.62em;">Runaway loop <span class="red">consumes all CPU/memory</span> on the host, kills other workloads</li>
+            <li style="font-size:0.62em;"><span class="red">Session cookies</span> from one user's browser leak to the next job</li>
+            <li style="font-size:0.62em;">Agent's filesystem writes <span class="red">persist across tenants</span></li>
+          </ul>
+        </div>
+      </div>
+      <div>
+        <div class="card card-green">
+          <div style="font-size:0.63em; font-weight:700; color:var(--aws-green); margin-bottom:6px;">✅ What sandboxing guarantees</div>
+          <ul>
+            <li style="font-size:0.62em;"><span class="green">One container per job</span> — no cross-tenant bleed</li>
+            <li style="font-size:0.62em;"><span class="green">Hard resource limits</span> — 0.25 CPU, 2GB RAM per agent</li>
+            <li style="font-size:0.62em;"><span class="green">Network allowlist</span> — agent can only reach approved domains</li>
+            <li style="font-size:0.62em;"><span class="green">Ephemeral filesystem</span> — /tmp cleared on every job end</li>
+            <li style="font-size:0.62em;"><span class="green">Rootless execution</span> — no host privilege escalation</li>
+          </ul>
+        </div>
+        <div style="margin-top:8px; font-size:0.6em; color:var(--text-dim); line-height:1.5;">
+          Compare to <strong style="color:white;">GitHub Actions</strong>, <strong style="color:white;">AWS Lambda</strong>, <strong style="color:white;">Jupyter Hub</strong> —
+          every multi-tenant execution platform has this problem. You're building a mini-Lambda for AI agents.
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ═══════════════════════════════════════════════════════════
+     SLIDE 4 — THE USE CASE
+══════════════════════════════════════════════════════════════ -->
+<section class="slide-dark" data-background-color="#0A0F1E">
+  <div style="position:relative;">
+    <div class="slide-label">Use Case</div>
+    <h2 style="font-size:1.3em; font-weight:800; margin-bottom:20px;">
+      The Platform We're <span class="orange">Building</span>
+    </h2>
+    <div class="highlight-box" style="margin-bottom:20px;">
+      <div style="font-size:0.8em; font-weight:700;">Enterprise AI Agent Automation Platform</div>
+      <div style="font-size:0.68em; color:var(--text-dim); margin-top:4px;">
+        Multiple teams submit automation goals. Each goal spins up an isolated AI agent with a browser. Agents complete tasks autonomously and return results, screenshots, and file artifacts.
+      </div>
+    </div>
+    <div class="grid-3" style="gap:14px;">
+      <div class="card card-orange">
+        <div style="font-size:1.6em; margin-bottom:8px;">🌐</div>
+        <div style="font-size:0.72em; font-weight:700; margin-bottom:6px;">Web Automation</div>
+        <div style="font-size:0.62em; color:var(--text-dim);">Agent navigates legacy portals, fills forms, extracts structured data</div>
+      </div>
+      <div class="card card-teal">
+        <div style="font-size:1.6em; margin-bottom:8px;">🧪</div>
+        <div style="font-size:0.72em; font-weight:700; margin-bottom:6px;">Automated QA</div>
+        <div style="font-size:0.62em; color:var(--text-dim);">Agent runs test scenarios across browsers, screenshots failures, files bug reports</div>
+      </div>
+      <div class="card card-purple">
+        <div style="font-size:1.6em; margin-bottom:8px;">📊</div>
+        <div style="font-size:0.72em; font-weight:700; margin-bottom:6px;">Research &amp; Synthesis</div>
+        <div style="font-size:0.62em; color:var(--text-dim);">Agent browses, extracts, summarises, produces structured output</div>
+      </div>
+    </div>
+    <div style="margin-top:20px;">
+      <div style="font-size:0.68em; color:var(--text-dim); margin-bottom:10px;">What each agent session needs:</div>
+      <div style="display:flex; flex-wrap:wrap; gap:8px;">
+        <span class="arch-service"><span class="icon">🖥️</span>Virtual display (Xvfb)</span>
+        <span class="arch-service"><span class="icon">🌍</span>Headless browser (Playwright)</span>
+        <span class="arch-service"><span class="icon">📁</span>Isolated filesystem</span>
+        <span class="arch-service"><span class="icon">🔒</span>Network allowlist</span>
+        <span class="arch-service"><span class="icon">⏱️</span>Up to 60 min execution</span>
+        <span class="arch-service"><span class="icon">📸</span>Screenshot / recording artifacts</span>
+        <span class="arch-service"><span class="icon">🧠</span>LLM with vision capability</span>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ═══════════════════════════════════════════════════════════
+     SLIDE 5 — FULL ARCHITECTURE (14 SERVICES)
+══════════════════════════════════════════════════════════════ -->
+<section class="slide-aws" data-background-color="#0A0F1E">
+  <div style="position:relative;">
+    <div class="slide-label">Architecture Overview</div>
+    <h2 style="font-size:1.15em; font-weight:800; margin-bottom:16px;">
+      The Full Stack — <span class="orange">14 AWS Services</span>
+    </h2>
+    <!-- Layer: User -->
+    <div class="arch-layer" style="margin-bottom:8px;">
+      <div class="layer-label" style="color:rgba(255,255,255,0.4);">👤 User / Client</div>
+      <span class="arch-service" style="color:#fff;">Next.js Portal</span>
+      <span class="arch-service" style="color:#fff;">REST API calls</span>
+      <span class="arch-service" style="color:#fff;">SSE live stream</span>
+    </div>
+    <!-- Layer: Ingress -->
+    <div class="arch-layer" style="margin-bottom:8px; border-color:rgba(255,153,0,0.2);">
+      <div class="layer-label orange">Ingress &amp; Security</div>
+      <span class="arch-service"><span class="icon">⚖️</span><span class="orange">ALB</span></span>
+      <span class="arch-service"><span class="icon">🛡️</span><span class="orange">WAF</span></span>
+      <span class="arch-service"><span class="icon">🔐</span><span class="orange">ACM PCA</span></span>
+      <span class="arch-service"><span class="icon">🔑</span><span class="orange">Secrets Manager</span></span>
+    </div>
+    <!-- Layer: Compute -->
+    <div class="arch-layer" style="margin-bottom:8px; border-color:rgba(26,111,212,0.3);">
+      <div class="layer-label blue">Compute &amp; Orchestration</div>
+      <span class="arch-service"><span class="icon">🖥️</span><span class="blue">EC2 + ASG</span></span>
+      <span class="arch-service"><span class="icon">📦</span><span class="blue">ECR</span></span>
+      <span class="arch-service"><span class="icon">📋</span><span class="blue">CloudFormation</span></span>
+      <span class="arch-service"><span class="icon">λ</span><span class="blue">Lambda</span></span>
+    </div>
+    <!-- Layer: Queue + Messaging -->
+    <div class="arch-layer" style="margin-bottom:8px; border-color:rgba(255,153,0,0.2);">
+      <div class="layer-label orange">Queue &amp; Messaging</div>
+      <span class="arch-service"><span class="icon">⚡</span><span class="orange">ElastiCache Redis</span> <span class="small dim">(6 logical DBs)</span></span>
+    </div>
+    <!-- Layer: Data -->
+    <div class="arch-layer" style="margin-bottom:8px; border-color:rgba(0,199,177,0.2);">
+      <div class="layer-label teal">Data &amp; Storage</div>
+      <span class="arch-service"><span class="icon">🐘</span><span class="teal">Aurora PostgreSQL</span></span>
+      <span class="arch-service"><span class="icon">⚡</span><span class="teal">DynamoDB</span></span>
+      <span class="arch-service"><span class="icon">🪣</span><span class="teal">S3</span></span>
+      <span class="arch-service"><span class="icon">🎟️</span><span class="teal">STS</span></span>
+    </div>
+    <!-- Layer: Observability -->
+    <div class="arch-layer" style="border-color:rgba(155,81,224,0.2);">
+      <div class="layer-label purple">Observability &amp; Security</div>
+      <span class="arch-service"><span class="icon">📊</span><span class="purple">CloudWatch</span></span>
+      <span class="arch-service"><span class="icon">🔍</span><span class="purple">GuardDuty</span></span>
+      <span class="arch-service"><span class="icon">🪪</span><span class="purple">IMDSv2</span></span>
+    </div>
+  </div>
+</section>
+
+<!-- ═══════════════════════════════════════════════════════════
+     SLIDE 6 — SECTION DIVIDER: CONTAINERISATION
+══════════════════════════════════════════════════════════════ -->
+<section data-background-color="#0A0F1E">
+  <div style="min-height:400px; display:flex; flex-direction:column; justify-content:center;">
+    <div class="section-number orange">01</div>
+    <div class="section-title">Container-in-Container:<br/><span class="orange">The Sandboxing Architecture</span></div>
+    <div class="section-sub">Docker → Podman → Agent browser container · Why three layers? · Rootless isolation</div>
+    <div style="margin-top:24px; display:flex; gap:10px; flex-wrap:wrap;">
+      <span class="tag tag-orange">ECR</span>
+      <span class="tag tag-blue">EC2</span>
+      <span class="tag tag-teal">Podman</span>
+    </div>
+  </div>
+</section>
+
+<!-- ═══════════════════════════════════════════════════════════
+     SLIDE 7 — THREE CONTAINER LAYERS
+══════════════════════════════════════════════════════════════ -->
+<section class="slide-dark" data-background-color="#0A0F1E">
+  <div style="position:relative;">
+    <div class="slide-label">Containerisation</div>
+    <h2 style="font-size:1.1em; font-weight:800; margin-bottom:8px;">
+      Three Layers of <span class="orange">Isolation</span>
+    </h2>
+    <!-- Layer 1: EC2 -->
+    <div class="container-layer layer-ec2">
+      <div class="layer-label orange">Layer 1 · EC2 Host (memory-optimised · multiple vCPU · large RAM pool)</div>
+      <!-- Layer 2: Docker -->
+      <div class="container-layer layer-docker" style="margin:0;">
+        <div class="layer-label blue">Layer 2 · Docker (Main application — Linux + Podman installed)</div>
+        <div style="font-size:0.62em; color:var(--text-dim); margin-bottom:10px;">Celery workers · FastAPI health server · Redis client · S3 client · CloudWatch client</div>
+        <!-- Layer 3: Podman pool -->
+        <div class="container-layer layer-podman" style="margin:0;">
+          <div class="layer-label purple">Layer 3 · Podman Pool (pre-warmed agent containers · rootless · resource-limited)</div>
+          <div style="display:flex; gap:8px; flex-wrap:wrap;">
+            <div class="container-layer layer-agent" style="padding:8px 12px; margin:0; flex:1; min-width:120px;">
+              <div class="layer-label teal" style="font-size:0.55em;">Agent Container</div>
+              <div style="font-size:0.58em; color:var(--text-dim);">Browser · Xvfb · Playwright<br/>fractional CPU · capped RAM<br/>Runs as <span class="mono">nobody</span></div>
+            </div>
+            <div class="container-layer layer-agent" style="padding:8px 12px; margin:0; flex:1; min-width:120px;">
+              <div class="layer-label teal" style="font-size:0.55em;">Agent Container</div>
+              <div style="font-size:0.58em; color:var(--text-dim);">Browser · Xvfb · Playwright<br/>fractional CPU · capped RAM<br/>Runs as <span class="mono">nobody</span></div>
+            </div>
+            <div style="flex:1; min-width:60px; display:flex; align-items:center; justify-content:center; font-size:0.8em; color:rgba(255,255,255,0.2);">… ×N</div>
+          </div>
+        </div>
+      </div>
+    </div>
+    <div class="grid-2" style="gap:10px; margin-top:8px;">
+      <div class="card card-purple" style="padding:12px 16px;">
+        <div style="font-size:0.65em; font-weight:700; color:var(--aws-purple);">Why Podman, not Docker-in-Docker?</div>
+        <ul style="margin-top:6px;">
+          <li style="font-size:0.62em;"><span class="green">Rootless</span> — no <span class="mono">--privileged</span> flag needed</li>
+          <li style="font-size:0.62em;"><span class="green">Own OverlayFS</span> via fuse-overlayfs — no host storage bleed</li>
+          <li style="font-size:0.62em;"><span class="green">No Docker socket</span> exposed to agents — zero host access</li>
+          <li style="font-size:0.62em;"><span class="green">Daemonless</span> — each container is its own process tree</li>
+        </ul>
+      </div>
+      <div class="card card-red" style="padding:12px 16px;">
+        <div style="font-size:0.65em; font-weight:700; color:var(--aws-red);">Why NOT Lambda / ECS / Fargate?</div>
+        <ul style="margin-top:6px;">
+          <li style="font-size:0.62em;"><span class="cross">✗</span> Lambda: <span class="red">15-min hard limit</span> — agents run up to 60 min</li>
+          <li style="font-size:0.62em;"><span class="cross">✗</span> Lambda: <span class="red">no nested containers</span>, no Podman support</li>
+          <li style="font-size:0.62em;"><span class="cross">✗</span> Fargate: <span class="red">no container-in-container</span> without privileged mode</li>
+          <li style="font-size:0.62em;"><span class="warn">⚠</span> ECS: viable, but warm pool + fork optimization needs EC2</li>
+        </ul>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ═══════════════════════════════════════════════════════════
+     SLIDE 8 — WARM POOL + COLD START OPTIMIZATION
+══════════════════════════════════════════════════════════════ -->
+<section class="slide-dark" data-background-color="#0A0F1E">
+  <div style="position:relative;">
+    <div class="slide-label">Performance</div>
+    <h2 style="font-size:1.1em; font-weight:800; margin-bottom:8px;">
+      From <span class="red">15–20s</span> to <span class="green">~500ms</span>:<br/>
+      The <span class="orange">Warm Container Pool</span>
+    </h2>
+    <div class="grid-2" style="gap:12px; align-items:start;">
+      <div>
+        <div style="font-size:0.68em; font-weight:700; color:var(--text-dim); margin-bottom:10px;">WITHOUT warm pool (cold start)</div>
+        <div class="timeline-line">
+          <div class="timeline-item">
+            <div class="timeline-dot" style="background:var(--aws-red);"></div>
+            <div style="font-size:0.65em;"><span class="red">~5s</span> — Pull + start Podman container</div>
+          </div>
+          <div class="timeline-item">
+            <div class="timeline-dot" style="background:var(--aws-red);"></div>
+            <div style="font-size:0.65em;"><span class="red">~9s</span> — Import Python deps (ADK, LiteLLM, OTel, Playwright)</div>
+          </div>
+          <div class="timeline-item">
+            <div class="timeline-dot" style="background:var(--aws-red);"></div>
+            <div style="font-size:0.65em;"><span class="red">~3s</span> — Launch browser + virtual display (Xvfb)</div>
+          </div>
+          <div class="timeline-item">
+            <div class="timeline-dot" style="background:var(--aws-orange);"></div>
+            <div style="font-size:0.65em;"><span class="orange">~2s</span> — Load first page</div>
+          </div>
+        </div>
+        <div class="warn-box" style="margin-top:6px; padding:8px 12px;">
+          <div style="font-size:0.68em; font-weight:700; color:var(--aws-red);">Total: ~19 seconds</div>
+          <div style="font-size:0.58em; color:var(--text-dim);">Users perceive anything &gt;3s as broken</div>
+        </div>
+      </div>
+      <div>
+        <div style="font-size:0.68em; font-weight:700; color:var(--text-dim); margin-bottom:10px;">WITH warm pool + fork</div>
+        <div class="timeline-line">
+          <div class="timeline-item">
+            <div class="timeline-dot" style="background:var(--aws-green);"></div>
+            <div style="font-size:0.65em;"><span class="green">0s</span> — Container already running, paused</div>
+          </div>
+          <div class="timeline-item">
+            <div class="timeline-dot" style="background:var(--aws-green);"></div>
+            <div style="font-size:0.65em;"><span class="green">~50ms</span> — Unpause container from pool</div>
+          </div>
+          <div class="timeline-item">
+            <div class="timeline-dot" style="background:var(--aws-green);"></div>
+            <div style="font-size:0.65em;"><span class="green">~100ms</span> — Fork child process (CoW — modules already loaded)</div>
+          </div>
+          <div class="timeline-item">
+            <div class="timeline-dot" style="background:var(--aws-green);"></div>
+            <div style="font-size:0.65em;"><span class="green">~350ms</span> — Job starts executing</div>
+          </div>
+        </div>
+        <div class="card card-green" style="margin-top:6px; padding:8px 12px;">
+          <div style="font-size:0.7em; font-weight:700; color:var(--aws-green);">Total: ~500ms ✅</div>
+          <div style="font-size:0.6em; color:var(--text-dim); margin-top:4px;">
+            <strong style="color:white;">Fork trick:</strong> Pre-import all modules in daemon, then <span class="mono">fork()</span> a child per job.
+            Copy-on-Write memory means 200MB+ of loaded modules aren't duplicated — only modified pages are copied.
+          </div>
+        </div>
+      </div>
+    </div>
+    <div style="margin-top:8px; font-size:0.58em; color:var(--text-dim);">
+      Pool of <strong style="color:white;">20 containers</strong> maintained in Redis state machine. Recycled after <strong style="color:white;">100 executions</strong> or <strong style="color:white;">4 hours</strong>. Browser contexts fully reset per job.
+    </div>
+  </div>
+</section>
+
+<!-- ═══════════════════════════════════════════════════════════
+     SLIDE 9 — REDIS STATE MACHINE (POOL COORDINATION)
+══════════════════════════════════════════════════════════════ -->
+<section class="slide-dark" data-background-color="#0A0F1E">
+  <div style="position:relative;">
+    <div class="slide-label">Containerisation</div>
+    <h2 style="font-size:1.1em; font-weight:800; margin-bottom:6px;">
+      <span class="orange">Celery + Redis</span>: How Your Agent Job Gets Executed
+    </h2>
+    <div style="font-size:0.63em; color:var(--text-dim); margin-bottom:8px;">From <span class="mono orange">submit_job()</span> to agent running — under 500ms end-to-end</div>
+    <!-- State flow -->
+    <div style="display:flex; align-items:center; gap:8px; flex-wrap:wrap; justify-content:center; margin-bottom:8px;">
+      <span class="state-pill state-available">available</span>
+      <span class="arrow" style="font-size:0.9em;">→</span>
+      <span class="state-pill state-acquired">acquired</span>
+      <span class="arrow" style="font-size:0.9em;">→</span>
+      <span class="state-pill state-executing">executing</span>
+      <span class="arrow" style="font-size:0.9em;">→</span>
+      <span class="state-pill state-cleaning">cleaning</span>
+      <span class="arrow" style="font-size:0.9em;">→</span>
+      <span class="state-pill state-available">available</span>
+    </div>
+    <div style="text-align:center; margin-bottom:8px;">
+      <span class="state-pill state-executing">executing</span>
+      <span class="arrow" style="font-size:0.9em; margin:0 6px;">→</span>
+      <span class="state-pill state-dirty">dirty</span>
+      <span style="font-size:0.62em; color:var(--text-dim); margin-left:8px;">(agent crashed or hung → auto-recovered by Celery Beat)</span>
+    </div>
+
+    <div class="grid-2" style="gap:10px;">
+      <div>
+        <div style="font-size:0.63em; font-weight:700; color:var(--aws-orange); margin-bottom:6px;">The journey of your agent job</div>
+        <div class="card card-orange" style="padding:10px 14px;">
+          <div style="display:flex; flex-direction:column; gap:3px;">
+            <div class="flow-box" style="font-size:0.6em;">① User submits task → <span class="mono">submit_job(agent_id, task)</span></div>
+            <div style="text-align:center; color:var(--aws-orange); font-size:0.8em;">↓</div>
+            <div class="flow-box" style="font-size:0.6em;">② Celery enqueues into <span class="mono orange">Redis DB/0</span> — the task queue</div>
+            <div style="text-align:center; color:var(--aws-orange); font-size:0.8em;">↓</div>
+            <div class="flow-box" style="font-size:0.6em;">③ Worker <span class="mono orange">BLPOP</span>s — sleeps until a free container appears (no CPU waste)</div>
+            <div style="text-align:center; color:var(--aws-orange); font-size:0.8em;">↓</div>
+            <div class="flow-box" style="font-size:0.6em;">④ Grabs warm container (~50ms) → agent starts executing</div>
+            <div style="text-align:center; color:var(--aws-orange); font-size:0.8em;">↓</div>
+            <div class="flow-box" style="font-size:0.6em;">⑤ Events stream via <span class="mono orange">DB/3</span> pub/sub → tokens appear live in UI</div>
+          </div>
+        </div>
+        <div style="margin-top:5px; font-size:0.58em; color:var(--text-dim);"><span class="mono orange">WATCH/MULTI/EXEC</span>: two workers can't grab the same container — like a DB transaction, ~10× faster.</div>
+      </div>
+      <div>
+        <div style="font-size:0.63em; font-weight:700; color:var(--aws-teal); margin-bottom:6px;">Celery Beat — crash recovery you never think about</div>
+        <div class="card card-teal" style="padding:10px 14px;">
+          <ul>
+            <li style="font-size:0.62em;">Every <strong style="color:white;">2 min</strong>: container stuck acquiring >5min → <span class="teal">free it</span> (worker crashed)</li>
+            <li style="font-size:0.62em;">Every <strong style="color:white;">2 min</strong>: agent running >61min → <span class="teal">assume hung</span>, recover container</li>
+            <li style="font-size:0.62em;">Every <strong style="color:white;">10 min</strong>: scan for Podman containers not tracked in Redis → <span class="teal">reclaim</span></li>
+            <li style="font-size:0.62em;">Every <strong style="color:white;">5 min</strong>: push queue depth to CloudWatch → <span class="teal">triggers ASG scale-out</span></li>
+          </ul>
+        </div>
+        <div style="margin-top:4px; font-size:0.58em; color:var(--text-dim);">Agents crash. Browsers hang. Claude API times out. This watchdog keeps the pool from deadlocking silently.</div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ═══════════════════════════════════════════════════════════
+     SLIDE 10 — SECTION DIVIDER: QUEUE ORCHESTRATION
+══════════════════════════════════════════════════════════════ -->
+<section data-background-color="#0A0F1E">
+  <div style="min-height:400px; display:flex; flex-direction:column; justify-content:center;">
+    <div class="section-number orange">02</div>
+    <div class="section-title">Queue Orchestration:<br/><span class="orange">Celery + Redis</span></div>
+    <div class="section-sub">Task queuing · SSE streaming · Distributed session locks · Rate limiting</div>
+    <div style="margin-top:24px; display:flex; gap:10px; flex-wrap:wrap;">
+      <span class="tag tag-orange">ElastiCache Redis</span>
+      <span class="tag tag-blue">Celery</span>
+      <span class="tag tag-teal">FastAPI SSE</span>
+    </div>
+  </div>
+</section>
+
+<!-- ═══════════════════════════════════════════════════════════
+     SLIDE 11 — REDIS: 6 LOGICAL DATABASES
+══════════════════════════════════════════════════════════════ -->
+<section class="slide-dark" data-background-color="#0A0F1E">
+  <div style="position:relative;">
+    <div class="slide-label">Queue Orchestration</div>
+    <h2 style="font-size:1.2em; font-weight:800; margin-bottom:6px;">
+      One Redis, <span class="orange">Six Jobs</span>
+    </h2>
+    <div style="font-size:0.65em; color:var(--text-dim); margin-bottom:16px;">Logical DB isolation via URL suffix — <span class="mono orange">rediss://host:6379/0</span> through <span class="mono orange">/6</span></div>
+    <div class="grid-3" style="gap:10px;">
+      <div class="redis-db">
+        <div class="db-num">DB /0</div>
+        <div style="font-weight:700; font-size:0.78em; margin:4px 0;">Celery Broker</div>
+        <div style="color:var(--text-dim); font-size:0.62em;">Every <span class="mono">agent.run()</span> call lands here as a Celery task. Workers consume with BLPOP — no polling. <span class="mono">acks_late=True</span> means tasks are never lost if a worker crashes mid-job.</div>
+      </div>
+      <div class="redis-db">
+        <div class="db-num">DB /1</div>
+        <div style="font-weight:700; font-size:0.78em; margin:4px 0;">Celery Results</div>
+        <div style="color:var(--text-dim); font-size:0.62em;">Short-lived task return values. TTL = 1 hour. Runner polls here after job completion.</div>
+      </div>
+      <div class="redis-db">
+        <div class="db-num">DB /2</div>
+        <div style="font-weight:700; font-size:0.78em; margin:4px 0;">Metrics</div>
+        <div style="color:var(--text-dim); font-size:0.62em;">Queue length counters read by background thread → published to CloudWatch as custom metric.</div>
+      </div>
+      <div class="redis-db">
+        <div class="db-num">DB /3</div>
+        <div style="font-weight:700; font-size:0.78em; margin:4px 0;">Events Pub/Sub</div>
+        <div style="color:var(--text-dim); font-size:0.62em;">Live token streaming &amp; agent events (click, screenshot, response). This is what powers real-time UI as your agent browses — one pub/sub channel per <span class="mono">job_id</span>.</div>
+      </div>
+      <div class="redis-db">
+        <div class="db-num">DB /5</div>
+        <div style="font-weight:700; font-size:0.78em; margin:4px 0;">Rate Limiting</div>
+        <div style="color:var(--text-dim); font-size:0.62em;">SlowAPI backend. Per-user, per-agent, global limits. 500 req/min global, 20 job submissions/min per agent.</div>
+      </div>
+      <div class="redis-db">
+        <div class="db-num">DB /6</div>
+        <div style="font-weight:700; font-size:0.78em; margin:4px 0;">Container Pool</div>
+        <div style="color:var(--text-dim); font-size:0.62em;">Container pool tracker. Workers BLPOP here to grab a free pre-warmed container. Atomic ops prevent double-allocation — this is what gives you 500ms cold starts.</div>
+      </div>
+    </div>
+    <div class="grid-2" style="gap:12px; margin-top:14px;">
+      <div class="card card-orange" style="padding:10px 14px;">
+        <div style="font-size:0.63em; font-weight:700; color:var(--aws-orange);">Why single Redis, multiple DBs?</div>
+        <div style="font-size:0.6em; color:var(--text-dim); margin-top:4px;">Logical isolation without separate connection pools. Flush one DB without touching others. Single TLS connection overhead.</div>
+      </div>
+      <div class="card card-teal" style="padding:10px 14px;">
+        <div style="font-size:0.63em; font-weight:700; color:var(--aws-teal);">Session lock with Redis SET NX</div>
+        <div style="font-size:0.6em; color:var(--text-dim); margin-top:4px;"><span class="mono">SET NX</span> prevents concurrent jobs per user+session+agent. 65min TTL. Stale locks cleaned by daemon thread every 2min.</div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ═══════════════════════════════════════════════════════════
+     SLIDE 12 — SECTION DIVIDER: DATABASE DECISION MATRIX
+══════════════════════════════════════════════════════════════ -->
+<section data-background-color="#0A0F1E">
+  <div style="min-height:400px; display:flex; flex-direction:column; justify-content:center;">
+    <div class="section-number orange">03</div>
+    <div class="section-title">The Storage Decision:<br/><span class="orange">5 AWS Services, 5 Roles</span></div>
+    <div class="section-sub">Redis · DynamoDB · Aurora PostgreSQL · S3 · Secrets Manager — when to use which and why</div>
+    <div style="margin-top:24px; display:flex; gap:10px; flex-wrap:wrap;">
+      <span class="tag tag-orange">ElastiCache</span>
+      <span class="tag tag-teal">DynamoDB</span>
+      <span class="tag tag-purple">Aurora</span>
+      <span class="tag tag-blue">S3</span>
+      <span class="tag tag-green">Secrets Manager</span>
+    </div>
+  </div>
+</section>
+
+<!-- ═══════════════════════════════════════════════════════════
+     SLIDE 13 — DATABASE COMPARISON TABLE
+══════════════════════════════════════════════════════════════ -->
+<section class="slide-dark" data-background-color="#0A0F1E">
+  <div style="position:relative;">
+    <div class="slide-label">Database Decision</div>
+    <h2 style="font-size:1.0em; font-weight:800; margin-bottom:8px;">
+      Database <span class="orange">Decision Matrix</span>
+    </h2>
+    <table>
+      <thead>
+        <tr>
+          <th style="width:14%;">Service</th>
+          <th style="width:14%;">Latency</th>
+          <th style="width:18%;">Best For</th>
+          <th style="width:22%;">In Our Platform</th>
+          <th style="width:16%;">GenAI / AI Workload Fit</th>
+          <th style="width:16%;">Cost Model</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td><strong class="orange">Redis</strong><br/><span class="tag tag-orange" style="font-size:0.55em;">ElastiCache</span></td>
+          <td><span class="green">< 1ms</span></td>
+          <td>Messaging, coordination, ephemeral state, pub/sub, rate limiting</td>
+          <td>Task queue, container pool state machine, SSE event bus, session locks</td>
+          <td><span class="green">✅ Excellent</span> for real-time token streaming, tool call events</td>
+          <td>Per-node (hourly). No per-request cost. Memory-bound.</td>
+        </tr>
+        <tr>
+          <td><strong class="teal">DynamoDB</strong></td>
+          <td><span class="green">~5ms</span></td>
+          <td>High-throughput key-value, auth tokens, user sessions, simple lookups</td>
+          <td>Auth token store (partition: agent_id, GSI: token → agent)</td>
+          <td><span class="green">✅ Good</span> for session memory lookups, conversation context by ID</td>
+          <td>On-demand (per-request). Scales to 0. Expensive at high read throughput.</td>
+        </tr>
+        <tr>
+          <td><strong class="purple">Aurora PG</strong><br/><span class="tag tag-purple" style="font-size:0.55em;">PostgreSQL</span></td>
+          <td><span class="warn">~10ms</span></td>
+          <td>Relational data, complex queries, ACID transactions, joins</td>
+          <td>Job lifecycle tracking, agent/tool specs, promotion workflows, task history</td>
+          <td><span class="warn">⚠️ Moderate</span> — pgvector for embeddings, but latency too high for hot path</td>
+          <td>Per-instance (hourly). Serverless v2 option. Connection pooling critical.</td>
+        </tr>
+        <tr>
+          <td><strong class="blue">S3</strong></td>
+          <td><span class="red">~50–200ms</span></td>
+          <td>Large files, media, artifacts, long-term storage, infrequent access</td>
+          <td>Screenshots, screen recordings, downloaded files, job artifacts, session manifests</td>
+          <td><span class="green">✅ Excellent</span> for embeddings datasets, model artifacts, RAG corpora, video</td>
+          <td>Per-GB stored + per-request. Cheapest at scale. Presigned URLs for agent access.</td>
+        </tr>
+        <tr>
+          <td><strong class="green">Secrets Mgr</strong></td>
+          <td><span class="red">~100ms+</span></td>
+          <td>Secrets only — DB URIs, API keys, rotation</td>
+          <td>Redis URL, PostgreSQL DSN, LLM API keys, per-service API keys</td>
+          <td><span class="red">❌ Not suitable</span> for hot-path lookups — use DynamoDB for auth tokens</td>
+          <td>Per-secret (monthly) + per-API-call. Cache aggressively.</td>
+        </tr>
+      </tbody>
+    </table>
+  </div>
+</section>
+
+<!-- ═══════════════════════════════════════════════════════════
+     SLIDE 14 — WHY DYNAMODB > SECRETS MANAGER FOR AUTH TOKENS
+══════════════════════════════════════════════════════════════ -->
+<section class="slide-dark" data-background-color="#0A0F1E">
+  <div style="position:relative;">
+    <div class="slide-label">Database Decision</div>
+    <h2 style="font-size:1.05em; font-weight:800; margin-bottom:8px;">
+      Case Study: Auth Tokens —
+      <span class="red">Secrets Manager</span> → <span class="green">DynamoDB</span>
+    </h2>
+    <div class="grid-2" style="gap:12px;">
+      <div>
+        <div class="warn-box" style="margin-bottom:12px;">
+          <div style="font-size:0.63em; font-weight:700; color:var(--aws-red); margin-bottom:6px;">🔴 Why Secrets Manager fails at scale</div>
+          <ul>
+            <li style="font-size:0.6em;"><span class="red">~100ms+ latency</span> per call — unacceptable on hot path</li>
+            <li style="font-size:0.6em;">No query capability — <span class="red">can't look up token → agent_id</span></li>
+            <li style="font-size:0.6em;">Designed for startup config — <span class="red">not high-frequency lookups</span></li>
+            <li style="font-size:0.6em;">AWS rate limits on API calls — <span class="red">throttling at scale</span></li>
+            <li style="font-size:0.6em;">$0.40/secret/month + $0.05/10k calls — <span class="red">expensive at scale</span></li>
+          </ul>
+        </div>
+      </div>
+      <div>
+        <div class="card card-green" style="margin-bottom:12px;">
+          <div style="font-size:0.63em; font-weight:700; color:var(--aws-green); margin-bottom:6px;">✅ Why DynamoDB wins for auth tokens</div>
+          <ul>
+            <li style="font-size:0.6em;"><span class="green">~5ms latency</span> — 20× faster per lookup</li>
+            <li style="font-size:0.6em;"><span class="green">GSI on token hash</span> → reverse lookup (token → agent_id) in O(1)</li>
+            <li style="font-size:0.6em;"><span class="green">On-demand billing</span> — scales to zero when no requests</li>
+            <li style="font-size:0.6em;"><span class="green">Same infra</span> already hosting user sessions</li>
+            <li style="font-size:0.6em;"><span class="green">TTL attribute</span> for automatic token expiry</li>
+          </ul>
+        </div>
+      </div>
+    </div>
+    <div class="highlight-box" style="padding:10px 14px;">
+      <div style="font-size:0.63em; font-weight:700; margin-bottom:4px;">Migration pattern used (zero downtime):</div>
+      <div class="flow" style="font-size:0.65em;">
+        <div class="flow-box">New tokens → DynamoDB only</div>
+        <div class="arrow">·</div>
+        <div class="flow-box">Reads: DynamoDB first</div>
+        <div class="arrow">→</div>
+        <div class="flow-box">Fallback: Secrets Manager</div>
+        <div class="arrow">→</div>
+        <div class="flow-box">Backfill to DynamoDB</div>
+        <div class="arrow">·</div>
+        <div class="flow-box">Gradual drain from SM</div>
+      </div>
+      <div style="font-size:0.6em; color:var(--text-dim); margin-top:8px;">No hard cutover. Old tokens automatically migrate on first read. Zero downtime.</div>
+    </div>
+  </div>
+</section>
+
+<!-- ═══════════════════════════════════════════════════════════
+     SLIDE 15 — DATA CLASSIFICATION FOR STORAGE
+══════════════════════════════════════════════════════════════ -->
+<section class="slide-dark" data-background-color="#0A0F1E">
+  <div style="position:relative;">
+    <div class="slide-label">Database Decision</div>
+    <h2 style="font-size:1.15em; font-weight:800; margin-bottom:16px;">
+      Choosing Storage by <span class="orange">Data Type & Access Pattern</span>
+    </h2>
+    <div class="grid-2" style="gap:14px;">
+      <!-- Left column -->
+      <div style="display:flex; flex-direction:column; gap:6px;">
+        <div class="card card-orange">
+          <div style="font-size:0.62em; font-weight:700; color:var(--aws-orange); margin-bottom:4px;">🔥 Hot Path (customer-facing, &lt;10ms budget)</div>
+          <div style="display:flex; gap:8px; flex-wrap:wrap;">
+            <span class="tag tag-orange">Redis</span><span style="font-size:0.62em;">auth cache, session locks, rate limits, live events</span>
+          </div>
+          <div style="display:flex; gap:8px; flex-wrap:wrap; margin-top:4px;">
+            <span class="tag tag-teal">DynamoDB</span><span style="font-size:0.62em;">auth token validation, user session KV lookups</span>
+          </div>
+        </div>
+        <div class="card card-blue">
+          <div style="font-size:0.65em; font-weight:700; color:var(--aws-blue); margin-bottom:6px;">📋 Structured / Relational (joins, history, status)</div>
+          <div style="display:flex; gap:8px; flex-wrap:wrap;">
+            <span class="tag tag-purple">Aurora PostgreSQL</span><span style="font-size:0.62em;">job history, agent specs, task lifecycle, conversation log</span>
+          </div>
+        </div>
+        <div class="card card-teal">
+          <div style="font-size:0.65em; font-weight:700; color:var(--aws-teal); margin-bottom:6px;">🎬 Media / Binary / Large files</div>
+          <div style="display:flex; gap:8px; flex-wrap:wrap;">
+            <span class="tag tag-blue">S3</span><span style="font-size:0.62em;">screenshots, screen recordings, downloads, RAG corpora, model weights</span>
+          </div>
+        </div>
+      </div>
+      <!-- Right column -->
+      <div style="display:flex; flex-direction:column; gap:6px;">
+        <div class="card card-purple">
+          <div style="font-size:0.62em; font-weight:700; color:var(--aws-purple); margin-bottom:4px;">🤖 GenAI specific</div>
+          <table style="font-size:0.62em;">
+            <tr><td style="padding:4px 6px;"><span class="tag tag-orange" style="font-size:0.8em;">Redis</span></td><td style="padding:4px 6px;">Token streaming events, tool call events (sub-ms)</td></tr>
+            <tr><td style="padding:4px 6px;"><span class="tag tag-blue" style="font-size:0.8em;">S3</span></td><td style="padding:4px 6px;">Embedding vectors at rest, training data, eval datasets</td></tr>
+            <tr><td style="padding:4px 6px;"><span class="tag tag-purple" style="font-size:0.8em;">Aurora+pgvector</span></td><td style="padding:4px 6px;">Semantic search, RAG retrieval (offline/batch)</td></tr>
+            <tr><td style="padding:4px 6px;"><span class="tag tag-teal" style="font-size:0.8em;">DynamoDB</span></td><td style="padding:4px 6px;">Conversation history, per-user agent state</td></tr>
+          </table>
+        </div>
+        <div class="card card-green">
+          <div style="font-size:0.65em; font-weight:700; color:var(--aws-green); margin-bottom:6px;">💰 Cost rule of thumb</div>
+          <ul>
+            <li style="font-size:0.62em;"><span class="orange">Redis</span>: Fixed cost. Best when request rate is very high.</li>
+            <li style="font-size:0.62em;"><span class="teal">DynamoDB</span>: Scales to zero. Best for spiky or unpredictable traffic.</li>
+            <li style="font-size:0.62em;"><span class="purple">Aurora</span>: Fixed + storage. Best when you need SQL and always-on.</li>
+            <li style="font-size:0.62em;"><span class="blue">S3</span>: Near zero fixed cost. Cheapest per-GB at scale.</li>
+            <li style="font-size:0.62em;"><span class="green">Secrets Mgr</span>: Per-secret + per-call. Cache at startup. Never on hot path.</li>
+          </ul>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ═══════════════════════════════════════════════════════════
+     SLIDE 16 — SECTION DIVIDER: COMPUTE
+══════════════════════════════════════════════════════════════ -->
+<section data-background-color="#0A0F1E">
+  <div style="min-height:400px; display:flex; flex-direction:column; justify-content:center;">
+    <div class="section-number orange">04</div>
+    <div class="section-title">Compute Strategy:<br/><span class="orange">EC2 vs Lambda</span></div>
+    <div class="section-sub">When Lambda is wrong · EC2 + ASG · Scaling on queue depth, not CPU</div>
+    <div style="margin-top:24px; display:flex; gap:10px; flex-wrap:wrap;">
+      <span class="tag tag-orange">EC2 + ASG</span>
+      <span class="tag tag-blue">Lambda</span>
+      <span class="tag tag-purple">CloudWatch</span>
+    </div>
+  </div>
+</section>
+
+<!-- ═══════════════════════════════════════════════════════════
+     SLIDE 17 — EC2 VS LAMBDA
+══════════════════════════════════════════════════════════════ -->
+<section class="slide-dark" data-background-color="#0A0F1E">
+  <div style="position:relative;">
+    <div class="slide-label">Compute Strategy</div>
+    <h2 style="font-size:1.2em; font-weight:800; margin-bottom:16px;">
+      EC2 vs Lambda: <span class="orange">The Decision</span>
+    </h2>
+    <div class="grid-2" style="gap:16px; margin-bottom:16px;">
+      <div class="vs-col vs-lose">
+        <div class="vs-title red">❌  Lambda — Why it doesn't work here</div>
+        <ul>
+          <li style="font-size:0.65em;"><span class="red">15-minute hard timeout</span> — agents run up to 60 min</li>
+          <li style="font-size:0.65em;"><span class="red">No container-in-container</span> — cannot run Podman inside Lambda</li>
+          <li style="font-size:0.65em;"><span class="red">Cold start unpredictability</span> — every burst creates new cold containers</li>
+          <li style="font-size:0.65em;"><span class="red">No persistent local disk</span> — /tmp limit 10GB, ephemeral, no OverlayFS</li>
+          <li style="font-size:0.65em;"><span class="red">Coarse resource control</span> — memory-only sizing, no CPU pinning</li>
+          <li style="font-size:0.65em;"><span class="red">No fork()</span> — Lambda doesn't support process forking for warm modules</li>
+        </ul>
+      </div>
+      <div class="vs-col vs-win">
+        <div class="vs-title green">✅  EC2 — Why it fits</div>
+        <ul>
+          <li style="font-size:0.65em;"><span class="green">No execution time limit</span> — hour-long agent runs supported</li>
+          <li style="font-size:0.65em;"><span class="green">Full container control</span> — Docker + Podman + OverlayFS</li>
+          <li style="font-size:0.65em;"><span class="green">Warm pool possible</span> — pre-launch containers, fork per job</li>
+          <li style="font-size:0.65em;"><span class="green">Fine-grained resource limits</span> — CPU shares, cgroups, memory limits</li>
+          <li style="font-size:0.65em;"><span class="green">Memory-optimised EC2</span> — right-sized for running N concurrent browser containers per host</li>
+          <li style="font-size:0.65em;"><span class="green">Predictable cost</span> — steady-state workload cheaper than Lambda per-invocation</li>
+        </ul>
+      </div>
+    </div>
+    <div class="highlight-box" style="padding:12px 18px;">
+      <div style="font-size:0.68em; font-weight:700; margin-bottom:4px;">When to use Lambda instead:</div>
+      <div style="font-size:0.63em; color:var(--text-dim);">
+        Short-lived, stateless, event-driven tasks. E.g. PII data cleanup (runs daily, completes in seconds), presigned URL generation, webhook handlers, lightweight async processors. In this platform, Lambda handles <strong style="color:white;">scheduled PII cleanup</strong> — perfect fit.
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ═══════════════════════════════════════════════════════════
+     SLIDE 18 — CUSTOM CLOUDWATCH METRICS + AUTO-SCALING
+══════════════════════════════════════════════════════════════ -->
+<section class="slide-dark" data-background-color="#0A0F1E">
+  <div style="position:relative;">
+    <div class="slide-label">Compute Strategy</div>
+    <h2 style="font-size:1.1em; font-weight:800; margin-bottom:8px;">
+      Scaling on <span class="orange">Queue Depth</span>, Not CPU
+    </h2>
+    <div class="grid-2" style="gap:12px; align-items:start;">
+      <div>
+        <div class="warn-box" style="margin-bottom:8px;">
+          <div style="font-size:0.63em; font-weight:700; color:var(--aws-red); margin-bottom:4px;">Why CPU-based scaling fails for AI workloads</div>
+          <div style="font-size:0.6em; color:var(--text-dim); line-height:1.5;">
+            AI agents spend <strong style="color:white;">80–90% of time waiting</strong> on LLM API responses, browser page loads, and tool I/O. CPU stays low even with 50 jobs queued.<br/>
+            CPU scaling says <span class="green">"all good"</span> while users wait 10 minutes.
+          </div>
+        </div>
+        <div class="card card-teal">
+          <div style="font-size:0.68em; font-weight:700; color:var(--aws-teal); margin-bottom:8px;">The fix: custom metric</div>
+          <div class="flow" style="font-size:0.63em; flex-wrap:wrap;">
+            <div class="flow-box mono">Redis DB/2<br/>queue_length</div>
+            <div class="arrow">→</div>
+            <div class="flow-box">Background thread<br/>every 30s</div>
+            <div class="arrow">→</div>
+            <div class="flow-box orange">CloudWatch<br/><span class="mono">AgentSLPods/<br/>RedisQueueLength</span></div>
+            <div class="arrow">→</div>
+            <div class="flow-box">ASG Scale Policy</div>
+          </div>
+        </div>
+      </div>
+      <div>
+        <div class="card card-orange" style="margin-bottom:12px;">
+          <div style="font-size:0.65em; font-weight:700; color:var(--aws-orange); margin-bottom:8px;">ASG Scaling Rules</div>
+          <table style="font-size:0.62em;">
+            <tr>
+              <th style="padding:6px 8px;">Condition</th>
+              <th style="padding:6px 8px;">Action</th>
+            </tr>
+            <tr>
+              <td style="padding:6px 8px;"><span class="mono">QueueLength > threshold</span><br/>for 2 consecutive periods</td>
+              <td style="padding:6px 8px;"><span class="green">+1 instance</span></td>
+            </tr>
+            <tr>
+              <td style="padding:6px 8px;"><span class="mono">QueueLength ≈ 0</span><br/>for 4 consecutive periods</td>
+              <td style="padding:6px 8px;"><span class="red">−1 instance</span></td>
+            </tr>
+          </table>
+          <div style="font-size:0.58em; color:var(--text-dim); margin-top:8px;">Min: 2 instances (nonprod) / 3 (prod). Max: 4 instances. Each instance runs 20 containers = 80 concurrent agents at peak.</div>
+        </div>
+        <div class="card card-purple" style="padding:10px 14px;">
+          <div style="font-size:0.63em; font-weight:700; color:var(--aws-purple);">IMDSv2 for metric dimensions</div>
+          <div style="font-size:0.6em; color:var(--text-dim); margin-top:4px;">CloudWatch needs instance ID + ASG name as dimensions. Fetched from EC2 Instance Metadata Service v2 (IMDSv2 — token-based, not IMDSv1).</div>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ═══════════════════════════════════════════════════════════
+     SLIDE 19 — SECTION DIVIDER: SECURITY
+══════════════════════════════════════════════════════════════ -->
+<section data-background-color="#0A0F1E">
+  <div style="min-height:400px; display:flex; flex-direction:column; justify-content:center;">
+    <div class="section-number orange">05</div>
+    <div class="section-title">Security Architecture:<br/><span class="orange">Layers of Defence</span></div>
+    <div class="section-sub">GuardDuty · WAF · STS presigned URLs · Network sandboxing · Secrets Manager</div>
+    <div style="margin-top:24px; display:flex; gap:10px; flex-wrap:wrap;">
+      <span class="tag tag-red">GuardDuty</span>
+      <span class="tag tag-orange">WAF</span>
+      <span class="tag tag-teal">STS</span>
+      <span class="tag tag-blue">S3 Presigned URLs</span>
+      <span class="tag tag-green">Secrets Manager</span>
+    </div>
+  </div>
+</section>
+
+
+<!-- ═══════════════════════════════════════════════════════════
+     SLIDE 21 — ECR + CLOUDFORMATION
+══════════════════════════════════════════════════════════════ -->
+<section class="slide-dark" data-background-color="#0A0F1E">
+  <div style="position:relative;">
+    <div class="slide-label">Infrastructure</div>
+    <h2 style="font-size:1.0em; font-weight:800; margin-bottom:8px;">
+      ECR + CloudFormation: <span class="orange">Bake, Store, Launch</span>
+    </h2>
+    <div class="grid-2" style="gap:10px; align-items:start;">
+      <div>
+        <div class="card card-blue" style="margin-bottom:8px;">
+          <div style="font-size:0.6em; font-weight:700; color:var(--aws-blue); margin-bottom:5px;">📦 ECR — Elastic Container Registry</div>
+          <ul>
+            <li style="font-size:0.62em;">Source of truth for all container images</li>
+            <li style="font-size:0.62em;">Outer Docker image (app + Podman) stored in ECR</li>
+            <li style="font-size:0.62em;">Inner Podman agent image (Python + Playwright) stored in ECR</li>
+            <li style="font-size:0.62em;">ECR image scanning flags vulnerabilities pre-deployment</li>
+            <li style="font-size:0.62em;">Lifecycle policies auto-expire old image tags</li>
+          </ul>
+        </div>
+        <div class="card card-orange">
+          <div style="font-size:0.6em; font-weight:700; color:var(--aws-orange); margin-bottom:5px;">🏗️ The Bake-and-Launch Pattern</div>
+          <div class="flow" style="font-size:0.58em; flex-direction:column; gap:4px;">
+            <div class="flow-box" style="width:100%;">1. CloudFormation launches "bake" EC2 instance</div>
+            <div style="text-align:center; color:var(--aws-orange);">↓</div>
+            <div class="flow-box" style="width:100%;">2. <span class="mono">cfn-init</span>: install Docker, pull ECR image, download tools from S3</div>
+            <div style="text-align:center; color:var(--aws-orange);">↓</div>
+            <div class="flow-box" style="width:100%;">3. Create AMI snapshot of baked instance</div>
+            <div style="text-align:center; color:var(--aws-orange);">↓</div>
+            <div class="flow-box" style="width:100%;">4. ASG LaunchTemplate uses baked AMI — fast instance replacement</div>
+          </div>
+        </div>
+      </div>
+      <div>
+        <div class="card card-teal" style="margin-bottom:8px;">
+          <div style="font-size:0.6em; font-weight:700; color:var(--aws-teal); margin-bottom:5px;">☁️ CloudFormation — What it manages</div>
+          <ul>
+            <li style="font-size:0.62em;">ASG + LaunchTemplate (instance type, AMI, IAM role, security groups)</li>
+            <li style="font-size:0.62em;">ALB + Target Groups + HTTPS Listener</li>
+            <li style="font-size:0.62em;">ACM PCA certificate provisioning</li>
+            <li style="font-size:0.62em;">CloudWatch Alarms (CPU + queue depth) → ASG scaling policies</li>
+            <li style="font-size:0.62em;">Lambda function + EventBridge rule for scheduled PII cleanup</li>
+            <li style="font-size:0.62em;">IAM roles with least-privilege: EC2 → S3, DynamoDB, Secrets Manager, CloudWatch, STS only</li>
+          </ul>
+        </div>
+        <div class="highlight-box" style="padding:8px 12px;">
+          <div style="font-size:0.6em; font-weight:700;">S3 as artifact store</div>
+          <div style="font-size:0.6em; color:var(--text-dim); margin-top:4px;">
+            Docker buildx binary, docker-compose binary, SSL certificates, Lambda deployment ZIPs — all stored in S3 and pulled to EC2 at boot. Decouples artifact lifecycle from AMI.
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ═══════════════════════════════════════════════════════════
+     SLIDE 22 — END-TO-END REQUEST FLOW
+══════════════════════════════════════════════════════════════ -->
+<section class="slide-dark" data-background-color="#0A0F1E">
+  <div style="position:relative;">
+    <div class="slide-label">Putting It Together</div>
+    <h2 style="font-size:1.1em; font-weight:800; margin-bottom:8px;">
+      End-to-End: <span class="orange">Digital Clone in Action</span>
+    </h2>
+    <!-- Context banner -->
+    <div class="highlight-box" style="padding:7px 14px; margin-bottom:8px; display:flex; align-items:center; gap:12px;">
+      <div style="font-size:1.2em;">🤖</div>
+      <div style="font-size:0.6em;"><strong style="color:var(--aws-orange);">Digital Clone — Priya, Supply Chain Manager</strong> <span style="color:var(--text-dim);">· Briefed once with her procurement playbook, contact list &amp; inventory rules. Now runs autonomously. Job TTL: up to 60 min.</span></div>
+    </div>
+    <div style="display:flex; flex-direction:column; gap:6px;">
+      <div style="display:flex; align-items:center; gap:10px;">
+        <div style="width:22px; height:22px; border-radius:50%; background:var(--aws-orange); display:flex; align-items:center; justify-content:center; font-size:0.6em; font-weight:800; flex-shrink:0;">1</div>
+        <div class="flow-box" style="flex:1; font-size:0.6em;">Trigger: <em>"Check stock levels for Part #A4-203 hydraulic seals. We need 2,000 units by Friday. Source cheapest available across APAC suppliers."</em> — submitted via Portal</div>
+        <span class="arch-service" style="font-size:0.52em;">ALB · WAF</span>
+      </div>
+      <div style="display:flex; align-items:center; gap:10px;">
+        <div style="width:22px; height:22px; border-radius:50%; background:var(--aws-orange); display:flex; align-items:center; justify-content:center; font-size:0.6em; font-weight:800; flex-shrink:0;">2</div>
+        <div class="flow-box" style="flex:1; font-size:0.6em;">Token validated (~5ms), job record created in Aurora, Celery task pushed to Redis DB/0. Portal opens live SSE stream — Priya's clone is now running.</div>
+        <span class="arch-service" style="font-size:0.52em;">DynamoDB · Aurora · Redis</span>
+      </div>
+      <div style="display:flex; align-items:center; gap:10px;">
+        <div style="width:22px; height:22px; border-radius:50%; background:var(--aws-orange); display:flex; align-items:center; justify-content:center; font-size:0.6em; font-weight:800; flex-shrink:0;">3</div>
+        <div class="flow-box" style="flex:1; font-size:0.6em;">Container unpaused from warm pool (~50ms). Agent queries internal ERP via browser — current stock: 340 units. Shortfall: 1,660 units. Writes snapshot to Aurora.</div>
+        <span class="arch-service" style="font-size:0.52em;">Redis · Podman · EC2 · Aurora</span>
+      </div>
+      <div style="display:flex; align-items:center; gap:10px;">
+        <div style="width:22px; height:22px; border-radius:50%; background:var(--aws-orange); display:flex; align-items:center; justify-content:center; font-size:0.6em; font-weight:800; flex-shrink:0;">4</div>
+        <div class="flow-box" style="flex:1; font-size:0.6em;">Agent opens supplier portals for 5 APAC vendors (SG, MY, TH, IN, JP) — logs into each, navigates to Part #A4-203 catalogue page, extracts price + lead time. Each supplier call: ~6–9 min. Conversation transcripts streamed live via Redis pub/sub → SSE.</div>
+        <span class="arch-service" style="font-size:0.52em;">Playwright · Redis pub/sub · S3</span>
+      </div>
+      <div style="display:flex; align-items:center; gap:10px;">
+        <div style="width:22px; height:22px; border-radius:50%; background:var(--aws-orange); display:flex; align-items:center; justify-content:center; font-size:0.6em; font-weight:800; flex-shrink:0;">5</div>
+        <div class="flow-box" style="flex:1; font-size:0.6em;">Agent ranks suppliers by unit price + lead time. Cheapest qualifying offer: <strong style="color:var(--aws-green);">PT Logistics (ID) · $2.18/unit · 3-day lead</strong>. Fills order form, uploads PO PDF to S3 <span class="mono">incoming/</span>. GuardDuty scans PDF — tagged <span class="mono green">NO_THREATS_FOUND</span>.</div>
+        <span class="arch-service" style="font-size:0.52em;">S3 · STS · GuardDuty</span>
+      </div>
+      <div style="display:flex; align-items:center; gap:10px;">
+        <div style="width:22px; height:22px; border-radius:50%; background:var(--aws-orange); display:flex; align-items:center; justify-content:center; font-size:0.6em; font-weight:800; flex-shrink:0;">6</div>
+        <div class="flow-box" style="flex:1; font-size:0.6em;">Full conversation log (all 5 supplier sessions, decisions, price comparison table) written to Aurora. Job duration: ~47 min. Presigned URL for PO + summary report returned to user. Container cleaned &amp; re-pooled.</div>
+        <span class="arch-service" style="font-size:0.52em;">Aurora · CloudWatch · Lambda</span>
+      </div>
+    </div>
+    <div style="margin-top:8px; text-align:center; font-size:0.62em; color:var(--text-dim);">
+      Job ran for <strong class="orange">~47 min</strong> — impossible in Lambda · All 14 AWS services touched · Conversation fully auditable in Aurora
+    </div>
+  </div>
+</section>
+
+<!-- ═══════════════════════════════════════════════════════════
+     SLIDE 23 — KEY TAKEAWAYS
+══════════════════════════════════════════════════════════════ -->
+<section class="slide-aws" data-background-color="#0A0F1E">
+  <div style="position:relative;">
+    <div class="slide-label">Takeaways</div>
+    <h2 style="font-size:1.3em; font-weight:800; margin-bottom:20px;">
+      5 Things to Take Home
+    </h2>
+    <div style="display:flex; flex-direction:column; gap:12px;">
+      <div class="card card-red" style="padding:12px 18px;">
+        <div style="display:flex; align-items:center; gap:12px;">
+          <div class="big-num red" style="font-size:1.8em;">01</div>
+          <div>
+            <div style="font-size:0.72em; font-weight:700; color:var(--aws-red);">Sandboxing is the foundation, not a feature</div>
+            <div style="font-size:0.62em; color:var(--text-dim);">Every architectural decision — Podman, network isolation, presigned URLs, resource limits — exists because the agent is untrusted by design.</div>
+          </div>
+        </div>
+      </div>
+      <div class="card card-orange" style="padding:12px 18px;">
+        <div style="display:flex; align-items:center; gap:12px;">
+          <div class="big-num orange" style="font-size:1.8em;">02</div>
+          <div>
+            <div style="font-size:0.72em; font-weight:700; color:var(--aws-orange);">Lambda has limits — know when to reach for EC2</div>
+            <div style="font-size:0.62em; color:var(--text-dim);">15-min timeout, no nested containers, no fork(). Long-running stateful AI workloads need EC2. Lambda is still right for short, stateless tasks (PII cleanup).</div>
+          </div>
+        </div>
+      </div>
+      <div class="card card-teal" style="padding:12px 18px;">
+        <div style="display:flex; align-items:center; gap:12px;">
+          <div class="big-num teal" style="font-size:1.8em;">03</div>
+          <div>
+            <div style="font-size:0.72em; font-weight:700; color:var(--aws-teal);">Right database for the right job</div>
+            <div style="font-size:0.62em; color:var(--text-dim);">Redis (&lt;1ms, coordination), DynamoDB (~5ms, hot-path KV), Aurora (relational state), S3 (media/artifacts), Secrets Manager (startup secrets only). Cost follows naturally.</div>
+          </div>
+        </div>
+      </div>
+      <div class="card card-purple" style="padding:12px 18px;">
+        <div style="display:flex; align-items:center; gap:12px;">
+          <div class="big-num purple" style="font-size:1.8em;">04</div>
+          <div>
+            <div style="font-size:0.72em; font-weight:700; color:var(--aws-purple);">Scale on what actually drives demand</div>
+            <div style="font-size:0.62em; color:var(--text-dim);">AI agents are I/O-bound (LLM wait time). CPU stays low even under load. Use custom CloudWatch metrics (queue depth) to drive ASG — not CPU utilization.</div>
+          </div>
+        </div>
+      </div>
+      <div class="card card-blue" style="padding:12px 18px;">
+        <div style="display:flex; align-items:center; gap:12px;">
+          <div class="big-num blue" style="font-size:1.8em;">05</div>
+          <div>
+            <div style="font-size:0.72em; font-weight:700; color:var(--aws-blue);">Warm pools + fork() cut cold start by 40×</div>
+            <div style="font-size:0.62em; color:var(--text-dim);">Pre-warm containers with heavy dependencies loaded. Fork per job (CoW memory). 19s → 500ms. Not an optimisation — a UX requirement.</div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ═══════════════════════════════════════════════════════════
+     SLIDE 24 — THANK YOU / Q&A
+══════════════════════════════════════════════════════════════ -->
+<section class="slide-title" data-background-color="#0A0F1E">
+  <div style="min-height:460px; display:flex; flex-direction:column; justify-content:center; align-items:center; text-align:center;">
+    <div style="font-size:3.5em; margin-bottom:12px;">🙏</div>
+    <div style="font-size:2.2em; font-weight:900; margin-bottom:10px;">Thank You</div>
+    <div style="font-size:0.85em; color:var(--text-dim); margin-bottom:32px;">Questions? Let's dig in.</div>
+
+    <div class="grid-3" style="gap:14px; width:100%;">
+      <div class="card" style="text-align:center; padding:14px;">
+        <div style="font-size:1.4em; margin-bottom:6px;">📦</div>
+        <div style="font-size:0.6em; font-weight:700; color:var(--aws-orange);">Container-in-Container</div>
+        <div style="font-size:0.55em; color:var(--text-dim);">Docker → Podman → Browser agent</div>
+      </div>
+      <div class="card" style="text-align:center; padding:14px;">
+        <div style="font-size:1.4em; margin-bottom:6px;">⚡</div>
+        <div style="font-size:0.6em; font-weight:700; color:var(--aws-orange);">19s → 500ms</div>
+        <div style="font-size:0.55em; color:var(--text-dim);">Warm pool + fork optimization</div>
+      </div>
+      <div class="card" style="text-align:center; padding:14px;">
+        <div style="font-size:1.4em; margin-bottom:6px;">🗄️</div>
+        <div style="font-size:0.6em; font-weight:700; color:var(--aws-orange);">5 storage services</div>
+        <div style="font-size:0.55em; color:var(--text-dim);">Each chosen for a specific reason</div>
+      </div>
+    </div>
+  </div>
+</section>
+
+</div>
+</div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/reveal.js/5.1.0/reveal.min.js"></script>
+<script>
+  Reveal.initialize({
+    hash: true,
+    slideNumber: 'c/t',
+    progress: true,
+    transition: 'fade',
+    transitionSpeed: 'fast',
+    backgroundTransition: 'fade',
+    center: false,
+    margin: 0.04,
+    width: 1280,
+    height: 720,
+    minScale: 0.2,
+    maxScale: 2.0,
+    controls: true,
+    controlsLayout: 'bottom-right',
+    keyboard: true,
+    overview: true,
+    fragments: true,
+    help: true,
+  });
+</script>
+</body>
+</html>
